@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Collects every measurement of the XDCL performance deck that is not yet backed by a
+# Collects every measurement of the XDL performance deck that is not yet backed by a
 # multi-iteration series, so each figure can report a median over >=3 builds instead of a
 # single wall-clock run. Run from the repository root on an otherwise idle machine —
 # budget ~3.5-4 h with the defaults (overnight-sized):
 #
-#   DISTRO='/path/to/xdcl gradle distribution' ./collect-deck-data.sh
+#   DISTRO='/path/to/xdl gradle distribution' ./collect-deck-data.sh
 #
 # Stages, in order (skip one with SKIP_<STAGE>=1):
 #   COLDVT    cold daemon, no CC, compiled scripts cached ("Cold configuration" figure).
-#             xdcl runs first AND last (A/B/A bracket: this box drifts ~1 s between
+#             xdl runs first AND last (A/B/A bracket: this box drifts ~1 s between
 #             sessions, and the cross-DSL gaps here are seconds, not multiples). ~40 min.
 #   HEAP3G    the -Xmx3g pins backing the "GC-thrash at 3 GiB" note.            ~20 min.
 #   BLVT      build-logic change, no CC ("Build-logic change" figure). The Kotlin leg is
@@ -33,7 +33,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
-: "${DISTRO:?Set DISTRO to the XDCL-integrated Gradle installation}"
+: "${DISTRO:?Set DISTRO to the XDL-integrated Gradle installation}"
 [ -x "$DISTRO/bin/gradle" ] || { echo "error: no executable at \$DISTRO/bin/gradle" >&2; exit 1; }
 command -v gradle-profiler >/dev/null || { echo "error: gradle-profiler not on PATH" >&2; exit 1; }
 
@@ -89,14 +89,14 @@ inode_guard() { # <needed-inodes> — abort the leg while it can still fail clea
 }
 
 stage_coldvt() {
-  bench coldvt-xdcl-a java-extra-large-xdcl xdcl_cold_vt   || return 1
+  bench coldvt-xdl-a java-extra-large-xdl xdl_cold_vt   || return 1
   bench coldvt-groovy java-extra-large      groovy_cold_vt || return 1
   bench coldvt-kts    java-extra-large-kts  kts_cold_vt    || return 1
-  bench coldvt-xdcl-b java-extra-large-xdcl xdcl_cold_vt   || return 1  # A/B/A drift bracket
+  bench coldvt-xdl-b java-extra-large-xdl xdl_cold_vt   || return 1  # A/B/A drift bracket
 }
 
 stage_heap3g() {
-  bench heap3g-xdcl java-extra-large-xdcl xdcl_cold_vt_3g || return 1
+  bench heap3g-xdl java-extra-large-xdl xdl_cold_vt_3g || return 1
   # The kts 3g median should sit far above its 6g median (~2x in the original sweep) — if
   # they match, the heap pin did not reach the daemon; do not use the numbers. An outright
   # "Java heap space" failure is itself the finding (observed 2026-08-31: the build OOMs at
@@ -106,7 +106,7 @@ stage_heap3g() {
 }
 
 stage_blvt() {
-  bench blvt-xdcl java-extra-large-xdcl xdcl_blchange_vt || return 1
+  bench blvt-xdl java-extra-large-xdl xdl_blchange_vt || return 1
   PRUNE=1 NEED_INODES=1500000 \
     bench blvt-groovy java-extra-large groovy_blchange_vt || return 1
   PRUNE=1 bench blvt-kts java-extra-large-kts kts_blchange_vt \
@@ -114,8 +114,8 @@ stage_blvt() {
 }
 
 stage_blip() {
-  # xdcl re-measured here so the whole blchange+IP figure comes from one distro build.
-  bench blip-xdcl java-extra-large-xdcl xdcl_blchange_ip || return 1
+  # xdl re-measured here so the whole blchange+IP figure comes from one distro build.
+  bench blip-xdl java-extra-large-xdl xdl_blchange_ip || return 1
   # 3 warm-ups, not 2: the original Groovy series was still trending down at iteration 5.
   # 8 builds is also the inode ceiling for one Groovy series (~165k inodes per generation).
   PRUNE=1 NEED_INODES=1500000 \

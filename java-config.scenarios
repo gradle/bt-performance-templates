@@ -1,16 +1,16 @@
 # Configuration-time benchmarks across the three DSLs:
 #   java-extra-large       Groovy DSL
 #   java-extra-large-kts   Kotlin DSL
-#   java-extra-large-xdcl  XDCL
+#   java-extra-large-xdl   XDL
 #
 # Requires Gradle Profiler v0.26.0-alpha-1 or later.
 #
 # The three project trees are structurally identical — same 6237 `include` entries, same 8190
 # projects, same 81,496 project dependencies, same 24,570-task graph — so the DSL is the only
-# variable. Run ALL THREE with the SAME Gradle distribution: the XDCL-integrated one, which runs
+# variable. Run ALL THREE with the SAME Gradle distribution: the XDL-integrated one, which runs
 # the Groovy and Kotlin builds unchanged. Stock Gradle cannot evaluate `*.gradle.xdl`.
 #
-#   DISTRO='/path/to/gradle-xdcl/packaging/distributions-full/build/bin distribution'
+#   DISTRO='/path/to/gradle-xdl/packaging/distributions-full/build/bin distribution'
 #
 #   gradle-profiler --benchmark --scenario-file java-config.scenarios --csv-format long \
 #     --gradle-version "$DISTRO" --project-dir java-extra-large      --group groovy
@@ -19,7 +19,7 @@
 #     --gradle-version "$DISTRO" --project-dir java-extra-large-kts  --group kts
 #
 #   gradle-profiler --benchmark --scenario-file java-config.scenarios --csv-format long \
-#     --gradle-version "$DISTRO" --project-dir java-extra-large-xdcl --group xdcl
+#     --gradle-version "$DISTRO" --project-dir java-extra-large-xdl --group xdl
 #
 # Run from the root of this repository so the Gradle User Home used for benchmarking lands
 # outside the project directories.
@@ -40,7 +40,7 @@
 # Both projects ship `org.gradle.jvmargs=-Xmx32736m`, far more than these scenarios need.
 # Measured on this build (cold single-use daemon, `classes --dry-run`, all 8190 projects):
 #
-#   -Xmx     XDCL              Kotlin DSL
+#   -Xmx     XDL               Kotlin DSL
 #   2g       OOM               -
 #   3g       27s  (plateau)    122s (GC thrashing)
 #   4g       30s               60s  (plateau); 82s with CC, 58s with IP
@@ -48,7 +48,7 @@
 #
 # So 4 GiB of heap is enough for either side in any of the modes below, and neither gets
 # faster above it. The Groovy build was not swept, but it compiles a comparable volume of
-# scripts (it leaves a ~796 MB user home, against Kotlin's ~793 MB and XDCL's ~224 MB), so
+# scripts (it leaves a ~796 MB user home, against Kotlin's ~793 MB and XDL's ~224 MB), so
 # size it like the Kotlin one. Size the MACHINE for heap + JVM overhead + the profiler's own JVM: 16 GiB
 # is comfortable. On a machine smaller than that the shipped 32 GiB setting is actively
 # harmful — the JVM never collects before the kernel OOM-killer takes the daemon, which
@@ -65,15 +65,15 @@ scenario-groups {
   # --project-dir.
   groovy = [groovy_cold_vt, groovy_ccmiss_cc, groovy_ccmiss_ip, groovy_blchange_vt, groovy_blchange_cc, groovy_blchange_ip]
   kts    = [kts_cold_vt, kts_ccmiss_cc, kts_ccmiss_ip, kts_blchange_vt, kts_blchange_cc, kts_blchange_ip]
-  xdcl   = [xdcl_cold_vt, xdcl_ccmiss_cc, xdcl_ccmiss_ip, xdcl_blchange_vt, xdcl_blchange_cc, xdcl_blchange_ip]
+  xdl   = [xdl_cold_vt, xdl_ccmiss_cc, xdl_ccmiss_ip, xdl_blchange_vt, xdl_blchange_cc, xdl_blchange_ip]
 
   # One group per condition, if you want to run the families separately.
   groovy_ccmiss   = [groovy_ccmiss_cc, groovy_ccmiss_ip]
   groovy_blchange = [groovy_blchange_vt, groovy_blchange_cc, groovy_blchange_ip]
   kts_ccmiss      = [kts_ccmiss_cc, kts_ccmiss_ip]
   kts_blchange    = [kts_blchange_vt, kts_blchange_cc, kts_blchange_ip]
-  xdcl_ccmiss     = [xdcl_ccmiss_cc, xdcl_ccmiss_ip]
-  xdcl_blchange   = [xdcl_blchange_vt, xdcl_blchange_cc, xdcl_blchange_ip]
+  xdl_ccmiss     = [xdl_ccmiss_cc, xdl_ccmiss_ip]
+  xdl_blchange   = [xdl_blchange_vt, xdl_blchange_cc, xdl_blchange_ip]
 }
 
 base_scenario {
@@ -117,7 +117,7 @@ mode_ip {
 # ---------------------------------------------------------------------------------------------
 groovy_cold_vt = ${base_scenario} ${mode_vt} {title = "Groovy DSL. Cold daemon. No CC"}
 kts_cold_vt    = ${base_scenario} ${mode_vt} {title = "Kotlin DSL. Cold daemon. No CC"}
-xdcl_cold_vt   = ${base_scenario} ${mode_vt} {title = "XDCL. Cold daemon. No CC"}
+xdl_cold_vt   = ${base_scenario} ${mode_vt} {title = "XDL. Cold daemon. No CC"}
 
 # ---------------------------------------------------------------------------------------------
 # 2. Configuration cache miss — the entry is dropped before each build, so the build has to
@@ -126,7 +126,7 @@ xdcl_cold_vt   = ${base_scenario} ${mode_vt} {title = "XDCL. Cold daemon. No CC"
 #
 #    The miss is forced by deleting `.gradle/configuration-cache` rather than by editing a build
 #    script: the profiler's `apply-build-script-change-to` appends `println(...)`, which is a
-#    valid Kotlin DSL statement but not valid XDCL, so an edit-driven miss cannot be expressed
+#    valid Kotlin DSL statement but not valid XDL, so an edit-driven miss cannot be expressed
 #    symmetrically across the two DSLs. Deleting the entry costs both sides the same thing —
 #    a full reconfiguration — and keeps the comparison honest.
 # ---------------------------------------------------------------------------------------------
@@ -140,15 +140,15 @@ groovy_ccmiss_ip = ${base_ccmiss} ${mode_ip} {title = "Groovy DSL. Cold daemon. 
 kts_ccmiss_cc   = ${base_ccmiss} ${mode_cc} {title = "Kotlin DSL. Cold daemon. CC miss"}
 kts_ccmiss_ip   = ${base_ccmiss} ${mode_ip} {title = "Kotlin DSL. Cold daemon. CC miss. IP"}
 
-xdcl_ccmiss_cc  = ${base_ccmiss} ${mode_cc} {title = "XDCL. Cold daemon. CC miss"}
-xdcl_ccmiss_ip  = ${base_ccmiss} ${mode_ip} {title = "XDCL. Cold daemon. CC miss. IP"}
+xdl_ccmiss_cc  = ${base_ccmiss} ${mode_cc} {title = "XDL. Cold daemon. CC miss"}
+xdl_ccmiss_ip  = ${base_ccmiss} ${mode_ip} {title = "XDL. Cold daemon. CC miss. IP"}
 
 # ---------------------------------------------------------------------------------------------
 # 3. Build logic change — the build's own logic is edited, so everything reconfigures.
 #
 #    All three builds keep that logic in an included `build-logic` build, so the change is the
 #    same kind of edit in each: an ABI change to a source the convention plugin depends on.
-#      - XDCL      — the Java reaction that applies java-library and wires project dependencies.
+#      - XDL      — the Java reaction that applies java-library and wires project dependencies.
 #      - Groovy    — a Java helper the precompiled `java-conventions` script plugin references.
 #      - Kotlin    — the same.
 #    The helper is Java in all three (`apply-abi-change-to` accepts only Java and Kotlin sources
@@ -170,7 +170,7 @@ base_groovy_blchange = ${base_scenario} {
 base_kts_blchange = ${base_scenario} {
   apply-abi-change-to = "build-logic/src/main/java/conventions/Support.java"
 }
-base_xdcl_blchange = ${base_scenario} {
+base_xdl_blchange = ${base_scenario} {
   apply-abi-change-to = "build-logic/src/main/java/perf/buildlogic/JavaLibraryReaction.java"
 }
 
@@ -182,9 +182,9 @@ kts_blchange_vt  = ${base_kts_blchange}  ${mode_vt} {title = "Kotlin DSL. Cold d
 kts_blchange_cc  = ${base_kts_blchange}  ${mode_cc} {title = "Kotlin DSL. Cold daemon. Build logic change. CC"}
 kts_blchange_ip  = ${base_kts_blchange}  ${mode_ip} {title = "Kotlin DSL. Cold daemon. Build logic change. IP"}
 
-xdcl_blchange_vt = ${base_xdcl_blchange} ${mode_vt} {title = "XDCL. Cold daemon. Build logic change. No CC"}
-xdcl_blchange_cc = ${base_xdcl_blchange} ${mode_cc} {title = "XDCL. Cold daemon. Build logic change. CC"}
-xdcl_blchange_ip = ${base_xdcl_blchange} ${mode_ip} {title = "XDCL. Cold daemon. Build logic change. IP"}
+xdl_blchange_vt = ${base_xdl_blchange} ${mode_vt} {title = "XDL. Cold daemon. Build logic change. No CC"}
+xdl_blchange_cc = ${base_xdl_blchange} ${mode_cc} {title = "XDL. Cold daemon. Build logic change. CC"}
+xdl_blchange_ip = ${base_xdl_blchange} ${mode_ip} {title = "XDL. Cold daemon. Build logic change. IP"}
 
 # ---------------------------------------------------------------------------------------------
 # 4. Heap sensitivity — family 1 pinned at -Xmx3g, backing the "GC-thrash at 3 GiB" comparison
@@ -200,17 +200,17 @@ xdcl_blchange_ip = ${base_xdcl_blchange} ${mode_ip} {title = "XDCL. Cold daemon.
 #    NOTE two scenarios of the comparison suite cannot be expressed in this file:
 #      - First use (fresh checkout + empty Gradle user home): clear-gradle-user-home-before
 #        cannot wipe the included build-logic's .gradle and build directories, so a profiler
-#        run would keep the compiled convention plugin and skip XDCL's codegen.
+#        run would keep the compiled convention plugin and skip XDL's codegen.
 #        Use ./capture-firstuse.sh.
 #      - CPU-sample shares (JFR): the capture is one --profile async-profiler-all run of
-#        xdcl_blchange_vt, but the share computation is custom. Use ./capture-jfr-shares.sh.
+#        xdl_blchange_vt, but the share computation is custom. Use ./capture-jfr-shares.sh.
 #    ./collect-deck-data.sh runs everything, including these.
 # ---------------------------------------------------------------------------------------------
 kts_cold_vt_3g = ${base_scenario} ${mode_vt} {
   jvm-args = ["-Xmx3g", "-XX:-MaxFDLimit", "-Dfile.encoding=UTF-8"]
   title = "Kotlin DSL. Cold daemon. No CC. 3 GiB heap"
 }
-xdcl_cold_vt_3g = ${base_scenario} ${mode_vt} {
+xdl_cold_vt_3g = ${base_scenario} ${mode_vt} {
   jvm-args = ["-Xmx3g", "-XX:-MaxFDLimit", "-Dfile.encoding=UTF-8"]
-  title = "XDCL. Cold daemon. No CC. 3 GiB heap"
+  title = "XDL. Cold daemon. No CC. 3 GiB heap"
 }

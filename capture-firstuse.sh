@@ -3,11 +3,11 @@
 #
 # "First use" means a fresh checkout on a machine with no Gradle state: an empty Gradle user
 # home AND no project-local caches, including the included build-logic's .gradle and build/
-# directories (for XDCL that is where the xdclCodegen output lives; for Groovy/Kotlin, the
+# directories (for XDL that is where the xdlCodegen output lives; for Groovy/Kotlin, the
 # compiled convention plugin). gradle-profiler's clear-gradle-user-home-before mutator wipes
 # only the user home, and clear-project-cache-before only <project>/.gradle and
 # buildSrc/.gradle — neither reaches the included build, so a profiler-modeled run would
-# silently keep the compiled build-logic and, for XDCL, skip the codegen its number includes.
+# silently keep the compiled build-logic and, for XDL, skip the codegen its number includes.
 #
 # Each iteration:
 #   1. stops any daemon attached to the benchmark user home, then wipes the user home,
@@ -20,13 +20,13 @@
 # NOTE: the Groovy and Kotlin legs resolve build-logic dependencies from Maven Central on
 # every iteration (fresh user home = empty dependency cache). That is genuinely part of first
 # use — an ephemeral CI machine pays it too — but it puts network variance in those numbers.
-# XDCL resolves nothing: plugin-development-ecosystem is built into the distribution.
+# XDL resolves nothing: plugin-development-ecosystem is built into the distribution.
 #
 # Usage:
-#   DISTRO='/path/to/xdcl gradle distribution' ./capture-firstuse.sh [groovy|kts|xdcl|all] [iterations]
+#   DISTRO='/path/to/xdl gradle distribution' ./capture-firstuse.sh [groovy|kts|xdl|all] [iterations]
 #
 # Defaults: all dialects, 3 iterations. Budget ~10 min per Kotlin iteration, ~3 min Groovy,
-# ~40 s XDCL (~45 min total at the defaults). Run from an otherwise idle machine.
+# ~40 s XDL (~45 min total at the defaults). Run from an otherwise idle machine.
 # Output: profile-out-deck-firstuse/firstuse.csv, one build log per iteration alongside it.
 
 set -euo pipefail
@@ -36,7 +36,7 @@ GUH="$ROOT/gradle-user-home"
 OUT="$ROOT/profile-out-deck-firstuse"
 CSV="$OUT/firstuse.csv"
 
-: "${DISTRO:?Set DISTRO to the XDCL-integrated Gradle installation (its bin/gradle is used)}"
+: "${DISTRO:?Set DISTRO to the XDL-integrated Gradle installation (its bin/gradle is used)}"
 [ -x "$DISTRO/bin/gradle" ] || { echo "error: no executable at \$DISTRO/bin/gradle: $DISTRO/bin/gradle" >&2; exit 1; }
 
 WHICH="${1:-all}"
@@ -51,8 +51,8 @@ project_for() {
   case "$1" in
     groovy) echo java-extra-large ;;
     kts)    echo java-extra-large-kts ;;
-    xdcl)   echo java-extra-large-xdcl ;;
-    *) echo "error: unknown dialect '$1' (groovy|kts|xdcl|all)" >&2; exit 1 ;;
+    xdl)   echo java-extra-large-xdl ;;
+    *) echo "error: unknown dialect '$1' (groovy|kts|xdl|all)" >&2; exit 1 ;;
   esac
 }
 
@@ -95,7 +95,7 @@ mkdir -p "$OUT"
 trap stop_daemon EXIT
 
 if [ "$WHICH" = all ]; then
-  for d in xdcl groovy kts; do run_dialect "$d"; done
+  for d in xdl groovy kts; do run_dialect "$d"; done
 else
   run_dialect "$WHICH"
 fi

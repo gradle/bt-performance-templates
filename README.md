@@ -57,10 +57,10 @@ of the project scripts as the only variable.
 Same as `java-extra-large`, but uses Kotlin DSL — including the `build-logic` convention plugin,
 written as a precompiled `.gradle.kts` script plugin.
 
-### java-extra-large-xdcl
+### java-extra-large-xdl
 
 Same as `java-extra-large-kts` — same project structure, same dependency graph, functionally
-equivalent — but declared with XDCL, Gradle's declarative configuration language, instead of the
+equivalent — but declared with XDL, Gradle's declarative configuration language, instead of the
 Kotlin DSL. One `build.gradle.xdl` per project (8190 of them, including the root) and a
 `settings.gradle.xdl` with the same 6237 `include` entries.
 
@@ -80,14 +80,14 @@ plugin layout: a `.xdls` schema, a `<plugin-id>.xdl` plugin descriptor, and one
 `Reaction<JavaLibrary, Project>`, built by the distribution's `plugin-development-ecosystem`. There
 is no `build.gradle[.kts]` anywhere in the build.
 
-Running it needs an XDCL-integrated Gradle distribution — stock Gradle cannot evaluate
+Running it needs an XDL-integrated Gradle distribution — stock Gradle cannot evaluate
 `*.gradle.xdl`. Point `--gradle-version` at the distribution's install image. That same
 distribution runs `java-extra-large-kts` unchanged, so benchmark both sides with it and the DSL
 stays the only variable.
 
 The procedure that reproduces the comparison from a gradle/gradle checkout and an XDL checkout,
 with its script, is in the XDL repository: `contributing/performance-measurements.md` and
-`perf/gradle-configuration/measure.py` of gradle/xdcl. The script holds its own scenarios and
+`perf/gradle-configuration/measure.py` of gradle/xdl. The script holds its own scenarios and
 needs only the three `java-extra-large*` builds of this repository.
 
 Configuration-time scenarios for the comparison are in
@@ -96,7 +96,7 @@ Configuration-time scenarios for the comparison are in
 per project so all three DSLs can be measured against each other:
 
 ```bash
-DISTRO='/path/to/gradle-xdcl/packaging/distributions-full/build/bin distribution'
+DISTRO='/path/to/gradle-xdl/packaging/distributions-full/build/bin distribution'
 
 gradle-profiler --benchmark --scenario-file java-config.scenarios --csv-format long \
   --gradle-version "$DISTRO" --project-dir java-extra-large      --group groovy
@@ -105,7 +105,7 @@ gradle-profiler --benchmark --scenario-file java-config.scenarios --csv-format l
   --gradle-version "$DISTRO" --project-dir java-extra-large-kts  --group kts
 
 gradle-profiler --benchmark --scenario-file java-config.scenarios --csv-format long \
-  --gradle-version "$DISTRO" --project-dir java-extra-large-xdcl --group xdcl
+  --gradle-version "$DISTRO" --project-dir java-extra-large-xdl --group xdl
 ```
 
 See the heap-sizing note at the top of that file: the projects ship `-Xmx32736m`, but 4 GiB is

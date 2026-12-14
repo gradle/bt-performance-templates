@@ -2,19 +2,19 @@
 # CPU-sample shares of a whole cold build, repeated for stability — backs the "3.2% of CPU
 # samples touch xdl.*" figure with n captures instead of one.
 #
-# Each capture is one `gradle-profiler --profile async-profiler-all` run of xdcl_blchange_vt,
+# Each capture is one `gradle-profiler --profile async-profiler-all` run of xdl_blchange_vt,
 # the same scenario the original deck capture used (cold daemon, vintage, ABI change to the
-# reaction — for XDCL a build-logic change costs the same as any cold build). gradle-profiler
+# reaction — for XDL a build-logic change costs the same as any cold build). gradle-profiler
 # downloads async-profiler on first use if it is not already present.
 #
 # The share computation is pinned below and reproduces the original capture's numbers on its
-# own stacks file (profile-out-xdcl-jfr-vt: xdcl 3.20%, dependency resolution 12.09%, of
+# own stacks file (profile-out-xdl-jfr-vt: xdl 3.20%, dependency resolution 12.09%, of
 # which 10.07 points inside execution-plan calculation; plan-own 8.47%):
 #
 #   total            all samples in <scenario>-*-cpu-raw-stacks.txt. async-profiler's cpu
 #                    event samples on-CPU threads only, so idle daemon threads are already
 #                    excluded — no share is computed against wall-clock-idle stacks.
-#   xdcl / parse     samples whose stack contains any "xdl." frame; the parse sub-bucket is
+#   xdl / parse     samples whose stack contains any "xdl." frame; the parse sub-bucket is
 #                    frames in "xdl.text." or "xdl.data." (lexing, parsing, AST), the rest
 #                    is evaluation and the Gradle integration.
 #   dep_resolution   stacks touching org.gradle.api.internal.artifacts, or the component /
@@ -40,7 +40,7 @@ OUT="$ROOT/profile-out-deck-jfr"
 CSV="$OUT/shares.csv"
 
 csv_header() {
-  echo "run,total_samples,xdcl_pct,xdcl_parse_pct,xdcl_rest_pct,dep_resolution_pct,plan_total_pct,dep_inside_plan_pct,plan_own_pct"
+  echo "run,total_samples,xdl_pct,xdl_parse_pct,xdl_rest_pct,dep_resolution_pct,plan_total_pct,dep_inside_plan_pct,plan_own_pct"
 }
 
 compute_shares() { # <label> <stacks-file> -> one CSV row on stdout
@@ -75,7 +75,7 @@ if [ "${1:-}" = "--compute" ]; then
   exit 0
 fi
 
-: "${DISTRO:?Set DISTRO to the XDCL-integrated Gradle installation}"
+: "${DISTRO:?Set DISTRO to the XDL-integrated Gradle installation}"
 command -v gradle-profiler >/dev/null || { echo "error: gradle-profiler not on PATH" >&2; exit 1; }
 RUNS="${1:-3}"
 
@@ -94,10 +94,10 @@ for i in $(seq 1 "$RUNS"); do
   gradle-profiler --profile async-profiler-all \
     --scenario-file java-config.scenarios \
     --gradle-version "$DISTRO" \
-    --project-dir java-extra-large-xdcl \
+    --project-dir java-extra-large-xdl \
     --output-dir "$OUT/run-$i" \
     --iterations 1 \
-    xdcl_blchange_vt
+    xdl_blchange_vt
   stacks=$(ls "$OUT"/run-"$i"/*-cpu-raw-stacks.txt 2>/dev/null | head -1)
   [ -n "$stacks" ] || { echo "error: no cpu-raw-stacks.txt in $OUT/run-$i" >&2; exit 1; }
   compute_shares "run-$i" "$stacks" >>"$CSV"
